@@ -1,0 +1,328 @@
+@AgriTrace.API_HostAddress = http://localhost:5113
+
+GET {{AgriTrace.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+# =====================================================================
+# Mùa vụ (CropSeasons) & Nhật ký mùa vụ (SeasonLogs) – api/seasons
+# Chạy các request "login" trước; token được lấy tự động qua request variable
+# (VS Code REST Client hoặc Visual Studio 17.12+).
+# Điền mật khẩu dev vào biến password bên dưới trên máy, KHÔNG commit mật khẩu thật.
+# =====================================================================
+
+@password = <mat-khau-dev>
+@seasonId = 1
+
+### Đăng nhập FARMER (org 1 – FARM)
+# @name loginFarmer
+POST {{AgriTrace.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "qa.farmer@agritrace.test",
+  "password": "{{password}}"
+}
+
+### Đăng nhập ORGADMIN (org 1 – FARM)
+# @name loginOrgAdmin
+POST {{AgriTrace.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "qa.orgadmin@agritrace.test",
+  "password": "{{password}}"
+}
+
+### Đăng nhập INSPECTOR (xem được mọi mùa vụ)
+# @name loginInspector
+POST {{AgriTrace.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "qa.inspector@agritrace.test",
+  "password": "{{password}}"
+}
+
+### Đăng nhập OPERATOR (org 2 – PROCESSOR, dùng để thử 403)
+# @name loginOperator
+POST {{AgriTrace.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "qa.operator@agritrace.test",
+  "password": "{{password}}"
+}
+
+###
+@farmerToken = {{loginFarmer.response.body.$.result.accessToken}}
+@orgAdminToken = {{loginOrgAdmin.response.body.$.result.accessToken}}
+@inspectorToken = {{loginInspector.response.body.$.result.accessToken}}
+@operatorToken = {{loginOperator.response.body.$.result.accessToken}}
+
+### Danh sách mùa vụ (lọc + phân trang). Không phải ADMIN/INSPECTOR thì organizationId bị bỏ qua.
+GET {{AgriTrace.API_HostAddress}}/api/seasons?productId=1&status=GROWING&search=SS-2026&page=1&pageSize=20
+Authorization: Bearer {{farmerToken}}
+
+### INSPECTOR xem mùa vụ của mọi tổ chức
+GET {{AgriTrace.API_HostAddress}}/api/seasons?organizationId=1
+Authorization: Bearer {{inspectorToken}}
+
+### Tạo mùa vụ – để trống seasonCode thì tự sinh SS-yyyy-NNNN (201)
+# @name createSeason
+POST {{AgriTrace.API_HostAddress}}/api/seasons
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "name": "Vụ cà chua đông 2026",
+  "plotName": "Lô A1",
+  "plotLocation": "Bản Phiêng, Mộc Châu, Sơn La",
+  "areaHectares": 1.5,
+  "seedSource": "Giống F1 – Công ty Giống cây trồng Miền Bắc",
+  "expectedYieldKg": 3000,
+  "startDate": "2026-11-01",
+  "expectedHarvestDate": "2027-01-15",
+  "notes": "Trồng nhà màng"
+}
+
+###
+@newSeasonId = {{createSeason.response.body.$.result.seasonId}}
+
+### Tạo mùa vụ với mã tự nhập (trùng mã → 409 SEASON_CODE_EXISTS)
+POST {{AgriTrace.API_HostAddress}}/api/seasons
+Authorization: Bearer {{orgAdminToken}}
+Content-Type: application/json
+
+{
+  "seasonCode": "SS-2026-XUAI-01",
+  "productId": 3,
+  "name": "Vụ xoài cát 2026",
+  "plotName": "Đồi B",
+  "areaHectares": 4,
+  "startDate": "2026-10-01"
+}
+
+### Chi tiết mùa vụ (có safeHarvestDate)
+GET {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}
+Authorization: Bearer {{farmerToken}}
+
+### OPERATOR tổ chức khác xem mùa vụ → 403
+GET {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}
+Authorization: Bearer {{operatorToken}}
+
+### Sửa mùa vụ (chỉ khi PLANNED/GROWING; khi GROWING không đổi được startDate)
+PUT {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}
+Authorization: Bearer {{orgAdminToken}}
+Content-Type: application/json
+
+{
+  "name": "Vụ cà chua đông 2026",
+  "plotName": "Lô A2",
+  "plotLocation": "Bản Phiêng, Mộc Châu, Sơn La",
+  "areaHectares": 2,
+  "seedSource": "Giống F1 – Công ty Giống cây trồng Miền Bắc",
+  "expectedYieldKg": 3500,
+  "startDate": "2026-11-01",
+  "expectedHarvestDate": "2027-01-20",
+  "notes": "Mở rộng diện tích"
+}
+
+### Chuyển trạng thái PLANNED → GROWING
+PATCH {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/status
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "status": "GROWING"
+}
+
+### Ghi nhật ký: bón phân (bắt buộc tên vật tư; có lượng thì phải có đơn vị)
+POST {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/logs
+Authorization: Bearer {{farmerToken}}
+Content-Type: multipart/form-data; boundary=SeasonLogBoundary
+
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityType"
+
+FERTILIZING
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityDate"
+
+2026-11-10
+--SeasonLogBoundary
+Content-Disposition: form-data; name="Description"
+
+Bón lót trước khi trồng
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialName"
+
+NPK 16-16-8
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialQuantity"
+
+50
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialUnit"
+
+kg
+--SeasonLogBoundary--
+
+### Ghi nhật ký: phun thuốc BVTV (bắt buộc PreHarvestIntervalDays 0–365) → quyết định safeHarvestDate
+POST {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/logs
+Authorization: Bearer {{farmerToken}}
+Content-Type: multipart/form-data; boundary=SeasonLogBoundary
+
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityType"
+
+PEST_CONTROL
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityDate"
+
+2026-11-20
+--SeasonLogBoundary
+Content-Disposition: form-data; name="Description"
+
+Phun trừ sâu xanh
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialName"
+
+Thuốc sinh học Bt
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialQuantity"
+
+2
+--SeasonLogBoundary
+Content-Disposition: form-data; name="MaterialUnit"
+
+lít
+--SeasonLogBoundary
+Content-Disposition: form-data; name="PreHarvestIntervalDays"
+
+7
+--SeasonLogBoundary--
+
+### Ghi nhật ký kèm ảnh (JPG/PNG ≤ 5 MB). Đổi đường dẫn file ảnh cho phù hợp trên máy.
+POST {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/logs
+Authorization: Bearer {{farmerToken}}
+Content-Type: multipart/form-data; boundary=SeasonLogBoundary
+
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityType"
+
+WATERING
+--SeasonLogBoundary
+Content-Disposition: form-data; name="ActivityDate"
+
+2026-11-25
+--SeasonLogBoundary
+Content-Disposition: form-data; name="Description"
+
+Tưới nhỏ giọt buổi sáng
+--SeasonLogBoundary
+Content-Disposition: form-data; name="Image"; filename="tuoi.png"
+Content-Type: image/png
+
+< ./sample-images/tuoi.png
+--SeasonLogBoundary--
+
+### Xem nhật ký (lọc theo loại, không phân biệt hoa thường)
+GET {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/logs?activityType=PEST_CONTROL
+Authorization: Bearer {{inspectorToken}}
+
+### Thu hoạch GROWING → HARVESTED (ngày không được trước safeHarvestDate, không ở tương lai)
+PATCH {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/status
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "status": "HARVESTED",
+  "actualHarvestDate": "2026-12-09",
+  "actualYieldKg": 2800
+}
+
+### Đóng mùa vụ HARVESTED → CLOSED (sau đó không ghi nhật ký được nữa)
+PATCH {{AgriTrace.API_HostAddress}}/api/seasons/{{newSeasonId}}/status
+Authorization: Bearer {{orgAdminToken}}
+Content-Type: application/json
+
+{
+  "status": "CLOSED"
+}
+
+### Hủy mùa vụ (chỉ từ PLANNED hoặc GROWING) – dùng @seasonId cố định
+PATCH {{AgriTrace.API_HostAddress}}/api/seasons/{{seasonId}}/status
+Authorization: Bearer {{orgAdminToken}}
+Content-Type: application/json
+
+{
+  "status": "CANCELLED"
+}
+
+# =====================================================================
+# Lô hàng gắn Mùa vụ (Batch ↔ CropSeason) & Public Trace
+# Mùa vụ phải cùng tổ chức, cùng sản phẩm và đang HARVESTED.
+# Sản phẩm tính theo kg: tổng số lượng lô không vượt actualYieldKg của mùa vụ.
+# =====================================================================
+
+@harvestedSeasonId = 3
+
+### Tạo lô hàng từ mùa vụ đã thu hoạch (201)
+# @name createSeasonBatch
+POST {{AgriTrace.API_HostAddress}}/api/batches
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 500,
+  "seasonId": {{harvestedSeasonId}}
+}
+
+###
+@seasonBatchId = {{createSeasonBatch.response.body.$.result.batchId}}
+
+### Tạo lô vượt sản lượng thực tế còn lại của mùa vụ → 400 (thông báo kèm số kg còn lại)
+POST {{AgriTrace.API_HostAddress}}/api/batches
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 999999,
+  "seasonId": {{harvestedSeasonId}}
+}
+
+### Tạo lô từ mùa vụ chưa thu hoạch / khác sản phẩm → 400
+POST {{AgriTrace.API_HostAddress}}/api/batches
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "quantity": 100,
+  "seasonId": {{harvestedSeasonId}}
+}
+
+### Tạo lô không gắn mùa vụ (như cũ)
+POST {{AgriTrace.API_HostAddress}}/api/batches
+Authorization: Bearer {{farmerToken}}
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 100
+}
+# → 400: bắt buộc chọn mùa vụ đã thu hoạch
+
+### Chi tiết lô (có seasonId)
+GET {{AgriTrace.API_HostAddress}}/api/batches/{{seasonBatchId}}
+Authorization: Bearer {{farmerToken}}
+
+### Public Trace – không cần đăng nhập, có mục season kèm nhật ký canh tác
+GET {{AgriTrace.API_HostAddress}}/api/public/trace/{{seasonBatchId}}
+
+###

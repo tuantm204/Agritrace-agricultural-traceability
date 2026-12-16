@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgriTrace.API.IntegrationTests/AgriTrace.API.IntegrationTests.csproj" />
+    <Project Path="tests/AgriTrace.Application.Tests/AgriTrace.Application.Tests.csproj" />
+    <Project Path="tests/AgriTrace.Domain.Tests/AgriTrace.Domain.Tests.csproj" />
+  </Folder>
+  <Project Path="AgriTrace.API/AgriTrace.API.csproj" />
+  <Project Path="AgriTrace.Application/AgriTrace.Application.csproj" />
+  <Project Path="AgriTrace.Domain/AgriTrace.Domain.csproj" />
+  <Project Path="AgriTrace.Infrastructure.Sqlserver/AgriTrace.Infrastructure.Sqlserver.csproj" />
+</Solution>

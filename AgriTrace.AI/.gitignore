@@ -1,0 +1,9 @@
+.venv/
+.env
+__pycache__/
+outputs/
+training/raw/
+training/merged/
+training/runs/
+*.pt
+!models/.keep

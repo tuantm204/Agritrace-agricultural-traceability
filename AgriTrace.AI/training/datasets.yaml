@@ -1,0 +1,58 @@
+# Danh sách dataset nguồn để gộp thành 1 dataset QC chung.
+#
+# Cách lấy thông tin Roboflow: mở trang dataset trên https://universe.roboflow.com
+#   URL dạng  universe.roboflow.com/<workspace>/<project>/dataset/<version>
+#   -> điền workspace / project / version bên dưới. Chọn dataset dạng "Object Detection".
+#   Gợi ý từ khoá tìm kiếm: "fresh rotten tomato", "rotten orange", "fresh rotten apple", "fruit defect".
+#
+# Tên class của từng dataset khác nhau, script merge sẽ:
+#   1) dùng class_map nếu bạn khai báo, nếu không
+#   2) tự đoán theo từ khoá (tomato/orange/apple + fresh/rotten/bruise/...)
+#   Chạy  python training/merge_datasets.py --inspect  để xem tên class gốc và kết quả map trước khi gộp.
+
+# Thứ tự class trong model cuối (phải khớp configs/qc_classes.yaml)
+target_classes:
+  - ca_chua__tot
+  - ca_chua__hong
+  - tao__tot
+  - tao__hong
+
+sources:
+  # Đã kiểm tra trên Roboflow Universe ngày 30/11/2026
+  # ----------------------------- CÀ CHUA -----------------------------
+  # https://universe.roboflow.com/teste-o9fo1/tomatoes-zf0sb  (433 ảnh, class: Fresh, Rotten)
+  - name: tomato_fresh_rotten
+    roboflow: {workspace: "teste-o9fo1", project: "tomatoes-zf0sb", version: 1}
+    default_fruit: ca_chua         # dataset chỉ có nhãn Fresh/Rotten -> gán loại quả mặc định
+
+  # https://universe.roboflow.com/tomat-pilnd/tomato-detection-fresh-or-rotten  (v8: 3.689 ảnh, Fresh Tomato / Rotten Tomato)
+  - name: tomato_detection_fresh_rotten
+    roboflow: {workspace: "tomat-pilnd", project: "tomato-detection-fresh-or-rotten", version: 8}
+    default_fruit: ca_chua
+
+  # ----------------------------- TÁO (dataset có cả chuối, lớp chuối tự bị bỏ qua) -----------------------------
+  # https://universe.roboflow.com/brac-university-v9w2y/fruit-freshness-detection-08shj
+  # v5 (1.012 ảnh): bản KHÔNG có augmentation "cutout" (ô đen). v2/v6 có ô đen trong gần hết ảnh -> không dùng
+  - name: fruit_freshness
+    roboflow: {workspace: "brac-university-v9w2y", project: "fruit-freshness-detection-08shj", version: 5}
+
+  # ----------------------------- ẢNH KHAY GIẢ LẬP -----------------------------
+  # Sinh bằng training/make_tray_dataset.py (cắt quả từ tập train ở trên, xếp thành khay 15-30 quả).
+  # Lần merge đầu thư mục này chưa có -> tự bỏ qua; sinh xong thì merge lại.
+  - name: synthetic_tray
+    path: training/raw/synthetic_tray
+    class_map: {ca_chua__tot: ca_chua__tot, ca_chua__hong: ca_chua__hong, tao__tot: tao__tot, tao__hong: tao__hong}
+
+  # ----------------------------- ẢNH TỰ CHỤP + THAY QUẢ -----------------------------
+  # Sinh bằng training/make_real_swap.py từ ảnh khay cà chua tự chụp (training/real_tomato/train, đã gán nhãn):
+  # giữ nền/ánh sáng thật, thay quả bằng quả tốt tự chụp, quả hỏng (dataset + vẽ lỗi nhẹ) hoặc táo.
+  - name: real_swap
+    path: training/raw/real_swap
+    class_map: {ca_chua__tot: ca_chua__tot, ca_chua__hong: ca_chua__hong, tao__tot: tao__tot, tao__hong: tao__hong}
+
+  # ----------------------------- Thêm nguồn của bạn -----------------------------
+  # Dataset tiếng Việt có nhãn lỗi chi tiết (dập, ngoại hình xấu...): https://universe.roboflow.com/quacachua
+  # Dataset tự chụp & gán nhãn (export YOLOv8, giải nén vào đây):
+  # - name: tu_chup
+  #   path: training/raw/tu_chup
+  #   class_map: {ca_chua_tot: ca_chua__tot, ca_chua_dap: ca_chua__dap_nat}

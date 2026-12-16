@@ -1,0 +1,29 @@
+{
+  "_ghi_chu": "Bảng THAM KHẢO thời gian cách ly (PHI, số ngày từ lần phun cuối đến thu hoạch) dùng cho demo. PHI thực tế phụ thuộc từng sản phẩm thương mại và cây trồng ghi trên nhãn đã đăng ký; backend nên lưu PHI theo nhãn và truyền vào trường phi_ngay để ghi đè. Khi không khớp hoạt chất nào, hệ thống áp dụng mặc định thận trọng.",
+  "mac_dinh_khi_khong_ro": 14,
+  "hoat_chat": [
+    {"ten": "Bacillus thuringiensis", "alias": ["bt", "bacillus", "thuoc sinh hoc bt"], "phi_ngay": 3},
+    {"ten": "Azadirachtin (neem)", "alias": ["azadirachtin", "neem", "xoan an do"], "phi_ngay": 3},
+    {"ten": "Matrine", "alias": ["matrine", "khổ sâm"], "phi_ngay": 3},
+    {"ten": "Abamectin", "alias": ["abamectin", "vertimec"], "phi_ngay": 7},
+    {"ten": "Emamectin benzoate", "alias": ["emamectin"], "phi_ngay": 7},
+    {"ten": "Spinetoram", "alias": ["spinetoram", "radiant"], "phi_ngay": 7},
+    {"ten": "Chlorantraniliprole", "alias": ["chlorantraniliprole", "prevathon"], "phi_ngay": 7},
+    {"ten": "Imidacloprid", "alias": ["imidacloprid", "confidor"], "phi_ngay": 7},
+    {"ten": "Thiamethoxam", "alias": ["thiamethoxam", "actara"], "phi_ngay": 7},
+    {"ten": "Cypermethrin", "alias": ["cypermethrin", "sherpa"], "phi_ngay": 7},
+    {"ten": "Mancozeb", "alias": ["mancozeb", "dithane"], "phi_ngay": 7},
+    {"ten": "Metalaxyl + Mancozeb", "alias": ["metalaxyl", "ridomil"], "phi_ngay": 7},
+    {"ten": "Đồng oxyclorua", "alias": ["copper oxychloride", "dong oxyclorua", "coc 85"], "phi_ngay": 7},
+    {"ten": "Azoxystrobin", "alias": ["azoxystrobin", "amistar"], "phi_ngay": 7},
+    {"ten": "Hexaconazole", "alias": ["hexaconazole", "anvil"], "phi_ngay": 14},
+    {"ten": "Difenoconazole", "alias": ["difenoconazole"], "phi_ngay": 14}
+  ],
+  "cam_su_dung": [
+    {"ten": "Fipronil", "alias": ["fipronil", "regent"]},
+    {"ten": "Chlorpyrifos ethyl", "alias": ["chlorpyrifos", "dursban"]},
+    {"ten": "Glyphosate", "alias": ["glyphosate", "roundup"]},
+    {"ten": "Paraquat", "alias": ["paraquat", "gramoxone"]},
+    {"ten": "2,4-D", "alias": ["2,4-d", "2,4 d"]}
+  ]
+}

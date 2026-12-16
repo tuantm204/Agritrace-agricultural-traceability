@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriTrace AI – Demo</title>
+<style>
+  :root { --g:#15803d; --r:#dc2626; --bg:#f6f7f4; --card:#fff; --line:#e3e6df; --ink:#1c2418; --mute:#667064; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { margin:0; font-size:20px; } header p { margin:4px 0 0; color:var(--mute); font-size:14px; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:16px; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  textarea, input[type=text], select { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  textarea { min-height:70px; resize:vertical; }
+  button { background:var(--g); color:#fff; border:0; border-radius:8px; padding:10px 14px; font:inherit; cursor:pointer; margin-top:8px; }
+  button.sec { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.rec { background:var(--r); }
+  button:disabled { opacity:.5; cursor:wait; }
+  pre { background:#0f1a0d; color:#d9f99d; padding:10px; border-radius:8px; font-size:12px; overflow:auto; max-height:320px; white-space:pre-wrap; }
+  img { max-width:100%; border-radius:8px; margin-top:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-weight:600; font-size:14px; margin-top:8px; }
+  .ok { background:#dcfce7; color:var(--g); } .bad { background:#fee2e2; color:var(--r); }
+  .mute { color:var(--mute); font-size:13px; }
+  .chat { max-height:300px; overflow:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+  .msg { padding:8px 12px; border-radius:10px; max-width:90%; white-space:pre-wrap; font-size:14px; }
+  .me { align-self:flex-end; background:#dcfce7; } .ai { align-self:flex-start; background:#f1f3ee; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AgriTrace AI – Bảng thử nghiệm module AI</h1>
+  <p id="status" class="mute">Đang kiểm tra trạng thái…</p>
+</header>
+<main>
+  <section>
+    <h2>1. Nhật ký canh tác bằng giọng nói</h2>
+    <div class="row">
+      <button id="recBtn" class="rec">🎤 Bấm giữ để nói</button>
+      <span class="mute">hoặc gõ văn bản:</span>
+    </div>
+    <textarea id="diaryText">Sáng nay phun 2 bình thuốc sâu sinh học cho luống cà chua số 1</textarea>
+    <button id="diaryBtn">Trích xuất nhật ký</button>
+    <pre id="diaryOut">–</pre>
+  </section>
+
+  <section>
+    <h2>2. Kiểm định chất lượng (QC)</h2>
+    <p class="hint" style="font-size:.9em;opacity:.8;margin:.2em 0 .6em">Cách chụp: 1 khay mẫu, quả xếp 1 lớp, không lưới/giấy che, chụp thẳng từ trên xuống, đủ sáng, chỉ 1 loại quả.</p>
+    <input type="file" id="qcFile" accept="image/*" capture="environment">
+    <button id="qcBtn">Phân tích ảnh</button>
+    <div id="qcBadge"></div>
+    <img id="qcImg" alt="" hidden>
+    <pre id="qcOut">–</pre>
+  </section>
+
+  <section>
+    <h2>3. Trợ lý truy xuất &amp; nông nghiệp</h2>
+    <select id="role"><option value="consumer">Người tiêu dùng</option><option value="farmer">Nông dân</option></select>
+    <div class="chat" id="chat"></div>
+    <input type="text" id="q" placeholder="Ví dụ: Abamectin cách ly mấy ngày?">
+    <button id="askBtn">Gửi</button>
+    <p class="mute">Ở vai Người tiêu dùng, demo gửi kèm dữ liệu lô hàng mẫu.</p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (el, obj) => { el.textContent = JSON.stringify(obj, null, 2); };
+const sampleLot = {
+  ma_lo: "LO-2026-0012", san_pham: "Cà chua beef", nong_trai: "HTX Rau sạch Đơn Dương", dia_chi: "Lâm Đồng",
+  tieu_chuan: "VietGAP", ngay_gieo: "2026-08-01", ngay_thu_hoach: "2026-11-20",
+  nhat_ky: [
+    { ngay: "2026-10-30", hanh_dong: "Bón phân", loai_vat_tu: "Phân hữu cơ vi sinh", lieu_luong: "3 bao" },
+    { ngay: "2026-11-10", hanh_dong: "Phun thuốc", loai_vat_tu: "Abamectin 1.8EC", lieu_luong: "2 bình" }
+  ],
+  phi: { dat_tat_ca: true, ket_luan: "Tất cả các lần phun thuốc đều đã đủ thời gian cách ly trước khi thu hoạch." },
+  qc: { ty_le_dat_chuan_phan_tram: 94, ket_luan_qc: "ĐẠT CHUẨN (Duyệt xuất bán)", nguoi_duyet: "QC Nguyễn Văn A", thoi_gian: "2026-11-20 15:10" },
+  van_chuyen: [
+    { thoi_gian: "2026-11-21 06:30", trang_thai: "Đang vận chuyển", vi_tri: "Kho Đơn Dương" },
+    { thoi_gian: "2026-11-21 14:05", trang_thai: "Đã lên kệ siêu thị", vi_tri: "Siêu thị Q.7, TP.HCM" }
+  ]
+};
+
+async function call(btn, fn) {
+  btn.disabled = true;
+  try { return await fn(); }
+  catch (e) { return { loi: String(e) }; }
+  finally { btn.disabled = false; }
+}
+async function asJson(r) {
+  const t = await r.text(); let b;
+  try { b = JSON.parse(t); } catch { throw new Error(`Máy chủ trả lỗi ${r.status}: ${t.slice(0, 200)}`); }
+  if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : JSON.stringify(b.detail || r.status));
+  return b;
+}
+
+fetch("/health").then(r => r.json()).then(h => {
+  $("status").textContent = `LLM: ${h.llm.provider} (${h.llm.enabled ? "bật" : "chưa cấu hình – dùng luật dự phòng"}) · STT: ${h.stt_backend} · QC: ${h.qc.backend}`;
+}).catch(() => $("status").textContent = "Không kết nối được server");
+
+// ---- 1. Nhật ký
+$("diaryBtn").onclick = () => call($("diaryBtn"), async () => {
+  show($("diaryOut"), await asJson(await fetch("/ai/diary/text", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("diaryText").value })
+  })));
+}).then(x => x && show($("diaryOut"), x));
+
+let rec, chunks = [];
+async function startRec() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const fd = new FormData(); fd.append("audio", new Blob(chunks, { type: rec.mimeType }), "voice.webm");
+      $("diaryOut").textContent = "Đang nhận dạng giọng nói…";
+      try {
+        const b = await asJson(await fetch("/ai/diary/voice", { method: "POST", body: fd }));
+        $("diaryText").value = b.transcript || ""; show($("diaryOut"), b);
+      } catch (e) { $("diaryOut").textContent = "Lỗi: " + e.message; }
+    };
+    rec.start(); $("recBtn").textContent = "⏺ Đang ghi… thả để gửi";
+  } catch (e) { $("diaryOut").textContent = "Không mở được micro: " + e.message; }
+}
+function stopRec() { if (rec && rec.state === "recording") { rec.stop(); $("recBtn").textContent = "🎤 Bấm giữ để nói"; } }
+["mousedown", "touchstart"].forEach(ev => $("recBtn").addEventListener(ev, e => { e.preventDefault(); startRec(); }));
+["mouseup", "mouseleave", "touchend"].forEach(ev => $("recBtn").addEventListener(ev, stopRec));
+
+// ---- 2. QC
+$("qcBtn").onclick = () => call($("qcBtn"), async () => {
+  const f = $("qcFile").files[0]; if (!f) throw new Error("Chọn ảnh trước");
+  const fd = new FormData(); fd.append("image", f);
+  const b = await asJson(await fetch("/ai/qc", { method: "POST", body: fd }));
+  if (b.anh_kiem_dinh_base64) { $("qcImg").src = "data:image/jpeg;base64," + b.anh_kiem_dinh_base64; $("qcImg").hidden = false; }
+  const ok = b.ket_luan_qc.startsWith("ĐẠT");
+  $("qcBadge").innerHTML = `<span class="badge ${ok ? "ok" : "bad"}">${b.ty_le_dat_chuan_phan_tram}% – ${b.ket_luan_qc}</span>`;
+  const { anh_kiem_dinh_base64, chi_tiet, ...rest } = b; show($("qcOut"), rest);
+}).then(x => x && show($("qcOut"), x));
+
+// ---- 3. Trợ lý
+const history = [];
+function addMsg(text, who) { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = text; $("chat").appendChild(d); $("chat").scrollTop = 1e9; }
+async function ask() {
+  const q = $("q").value.trim(); if (!q) return;
+  addMsg(q, "me"); $("q").value = "";
+  const role = $("role").value;
+  const r = await call($("askBtn"), async () => asJson(await fetch("/ai/assistant", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: q, role, lot_context: role === "consumer" ? sampleLot : null, history })
+  })));
+  const a = r.answer || ("Lỗi: " + r.loi);
+  addMsg(a, "ai"); history.push({ role: "user", content: q }, { role: "assistant", content: a });
+}
+$("askBtn").onclick = ask; $("q").addEventListener("keydown", e => e.key === "Enter" && ask());
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Cấu hình lớp (class) cho mô hình QC.
+# Tên class trong model YOLO có dạng  <ma_qua>__<trang_thai>   (2 dấu gạch dưới)
+#   ví dụ: ca_chua__tot, ca_chua__nam_moc, tao__dap_nat, tao__sau_hai
+# Thêm/bớt loại quả ở đây và ở training/datasets.yaml rồi train lại.
+
+fruits:
+  ca_chua: "Cà chua"
+  tao: "Táo"
+
+# trang_thai -> nhãn lỗi tiếng Việt (null = quả đạt chuẩn)
+statuses:
+  tot: null
+  dap_nat: "Dập nát"
+  sau_hai: "Sâu hại"
+  nam_moc: "Nấm mốc"
+  meo_veo: "Méo vẹo"
+  # Model hiện tại chỉ có 2 trạng thái: tot / hong. Dataset công khai chỉ có nhãn chung "rotten",
+  # không phân biệt dập, nứt, mốc hay sâu, nên mọi quả lỗi đều hiển thị là "Hỏng".
+  # Muốn gọi đúng tên từng lỗi thì phải gán nhãn chi tiết (dap_nat, nam_moc...) rồi train lại.
+  hong: "Hỏng"
+
+# Nếu model chỉ có class kiểu "fresh"/"rotten" (không có tên quả) thì map ở đây
+status_aliases:
+  fresh: tot
+  good: tot
+  healthy: tot
+  ripe: tot
+  rotten: hong
+  bad: hong
+  spoiled: hong
+  damaged: dap_nat
+  bruised: dap_nat
+  defect: hong
+  defective: hong
+
+# Khuyến nghị xử lý theo từng loại lỗi (dùng trong ghi_chu_qc)
+advice:
+  "Dập nát": "nhẹ tay khi thu hái/vận chuyển, dùng khay có lót"
+  "Sâu hại": "rà soát lại biện pháp phòng trừ sâu ngoài vườn"
+  "Nấm mốc": "tách riêng quả nấm mốc để tránh lây lan, kiểm tra độ ẩm nơi tập kết"
+  "Méo vẹo": "chuyển quả méo sang hàng loại 2 hoặc chế biến"
+  "Hỏng": "tách riêng quả hỏng (dập, nứt, thối, mốc, đốm), kiểm tra khâu thu hái, đóng gói và bảo quản"
+
+# Màu khung (RGB)
+colors:
+  good: [34, 197, 94]
+  defect: [239, 68, 68]
