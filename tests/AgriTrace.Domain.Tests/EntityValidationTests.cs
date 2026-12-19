@@ -2,54 +2,6 @@ using AgriTrace.Domain.Entities;
 
 namespace AgriTrace.Domain.Tests;
 
-public class FarmAggregateTests
-{
-    [Theory]
-    [InlineData("", "Sơn La")]
-    [InlineData("Farm", " ")]
-    public void Constructor_RequiresNameAndLocation(string name, string location) =>
-        Assert.Throws<ArgumentException>(() => new Farm(name, location));
-
-    [Fact]
-    public void Constructor_GeneratesIdAndCreatedAt()
-    {
-        var farm = new Farm("Nông trại", "Sơn La");
-        Assert.NotEqual(Guid.Empty, farm.Id);
-        Assert.Null(farm.UpdatedAt);
-        Assert.True(farm.CreatedAt <= DateTime.UtcNow);
-    }
-
-    [Fact]
-    public void AddCrop_AddsChildWithFarmId_AndMarksUpdated()
-    {
-        var farm = new Farm("Nông trại", "Sơn La");
-        var crop = farm.AddCrop("Cà chua", 2.5m);
-        Assert.Single(farm.Crops);
-        Assert.Equal(farm.Id, crop.FarmId);
-        Assert.NotNull(farm.UpdatedAt);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void AddCrop_RejectsNonPositiveArea(double area)
-    {
-        var farm = new Farm("Nông trại", "Sơn La");
-        Assert.Throws<ArgumentException>(() => farm.AddCrop("Cà chua", (decimal)area));
-        Assert.Empty(farm.Crops);
-    }
-
-    [Fact]
-    public void UpdateDetails_ValidatesAndMarksUpdated()
-    {
-        var farm = new Farm("A", "B");
-        farm.UpdateDetails("C", "D");
-        Assert.Equal("C", farm.Name);
-        Assert.NotNull(farm.UpdatedAt);
-        Assert.Throws<ArgumentException>(() => farm.UpdateDetails("", "D"));
-    }
-}
-
 public class BatchTests
 {
     [Theory]

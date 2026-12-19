@@ -37,7 +37,6 @@ namespace AgriTrace.Infrastructure.Sqlserver
             services.AddDbContext<ApplicationDbContext>((sp, options) =>
                 options.UseSqlServer(connectionString).AddInterceptors(sp.GetRequiredService<TraceCacheInvalidator>()));
 
-            services.AddScoped<IFarmRepository, FarmRepository>();
             services.AddScoped<IOrganizationRepository, OrganizationRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IProductRepository, ProductRepository>();

@@ -10,8 +10,6 @@ namespace AgriTrace.Infrastructure.Sqlserver.Persistence
         {
         }
 
-        public DbSet<FarmDataModel> Farms => Set<FarmDataModel>();
-        public DbSet<CropDataModel> Crops => Set<CropDataModel>();
         public DbSet<OrganizationDataModel> Organizations => Set<OrganizationDataModel>();
         public DbSet<UserDataModel> Users => Set<UserDataModel>();
         public DbSet<ProductDataModel> Products => Set<ProductDataModel>();

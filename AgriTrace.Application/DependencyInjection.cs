@@ -1,6 +1,4 @@
 using System.Reflection;
-using AgriTrace.Domain.Interfaces;
-using AgriTrace.Domain.Services;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,8 +18,6 @@ namespace AgriTrace.Application
             services.AddSingleton(config);
             services.AddScoped<IMapper, Mapper>();
 
-            // Register Domain Services (Commands/Queries gọi qua Domain, Domain gọi Repository)
-            services.AddScoped<IFarmService, FarmService>();
             services.AddScoped<AgriTrace.Application.Features.Auth.AuthSessionService>();
 
             return services;

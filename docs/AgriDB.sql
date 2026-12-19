@@ -6,7 +6,6 @@
          Products, CropSeasons, SeasonLogs,
          Batches, BatchRelations, BatchImages, SupplyChainEvents,
          Inspections, Certificates, Recalls
-     - 2 bảng tương thích EF Core DbContext: Farms, Crops
      - Đầy đủ Primary Key, Foreign Key, Filtered Unique Index & Index
      - Dữ liệu mẫu sạch (DevDataSeeder sẽ tự động băm PLACEHOLDER_HASH)
    ===================================================================== */
@@ -21,8 +20,6 @@ GO
 /* ---------------------------------------------------------------------
    1. XÓA BẢNG CŨ (theo thứ tự phụ thuộc) để có thể chạy lại nhiều lần
    --------------------------------------------------------------------- */
-DROP TABLE IF EXISTS Crops;
-DROP TABLE IF EXISTS Farms;
 DROP TABLE IF EXISTS BatchImages;
 DROP TABLE IF EXISTS BatchRelations;
 DROP TABLE IF EXISTS SupplyChainEvents;
@@ -40,7 +37,7 @@ DROP TABLE IF EXISTS Organizations;
 GO
 
 /* ---------------------------------------------------------------------
-   2. TẠO BẢNG (16 bảng — khớp 100% ApplicationDbContextModelSnapshot)
+   2. TẠO BẢNG (14 bảng nghiệp vụ)
    --------------------------------------------------------------------- */
 
 -- 2.1. Organizations (Tổ chức: FARM / PROCESSOR / DISTRIBUTOR / RETAILER)
@@ -279,27 +276,6 @@ CREATE TABLE Recalls (
     CONSTRAINT FK_Recalls_Batches FOREIGN KEY (BatchId)   REFERENCES Batches(Id),
     CONSTRAINT FK_Recalls_Users   FOREIGN KEY (CreatedBy) REFERENCES Users(Id)
 );
-
--- 2.15 & 2.16. Farms & Crops (Tương thích DbSet trong ApplicationDbContext)
-CREATE TABLE Farms (
-    Id              UNIQUEIDENTIFIER    NOT NULL,
-    Name            NVARCHAR(150)       NOT NULL,
-    Location        NVARCHAR(250)       NOT NULL,
-    CreatedAt       DATETIME2           NOT NULL CONSTRAINT DF_Farms_CreatedAt DEFAULT (SYSUTCDATETIME()),
-    UpdatedAt       DATETIME2           NULL,
-    CONSTRAINT PK_Farms PRIMARY KEY (Id)
-);
-
-CREATE TABLE Crops (
-    Id              UNIQUEIDENTIFIER    NOT NULL,
-    FarmId          UNIQUEIDENTIFIER    NOT NULL,
-    Name            NVARCHAR(150)       NOT NULL,
-    AreaHectares    DECIMAL(10,2)       NOT NULL,
-    CreatedAt       DATETIME2           NOT NULL CONSTRAINT DF_Crops_CreatedAt DEFAULT (SYSUTCDATETIME()),
-    UpdatedAt       DATETIME2           NULL,
-    CONSTRAINT PK_Crops PRIMARY KEY (Id),
-    CONSTRAINT FK_Crops_Farms FOREIGN KEY (FarmId) REFERENCES Farms(Id) ON DELETE CASCADE
-);
 GO
 
 /* ---------------------------------------------------------------------
@@ -337,8 +313,6 @@ CREATE UNIQUE INDEX IX_Certificates_CertificateNumber ON Certificates(Certificat
 CREATE        INDEX IX_Certificates_BatchId           ON Certificates(BatchId);
 
 CREATE        INDEX IX_Recalls_BatchId ON Recalls(BatchId);
-
-CREATE        INDEX IX_Crops_FarmId ON Crops(FarmId);
 GO
 
 /* ---------------------------------------------------------------------
