@@ -5,7 +5,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-HANH_DONG = ["Phun thuốc", "Bón phân", "Tưới nước", "Thu hoạch", "Làm cỏ", "Khác"]
+HANH_DONG = ["Làm đất", "Gieo trồng", "Phun thuốc", "Bón phân", "Tưới nước", "Làm cỏ", "Thu hoạch", "Khác"]
 LOI_CHUAN = ["Dập nát", "Sâu hại", "Nấm mốc", "Méo vẹo"]
 KET_LUAN_DAT = "ĐẠT CHUẨN (Đủ điều kiện chuyển sơ chế)"
 KET_LUAN_KHONG_DAT = "KHÔNG ĐẠT (Yêu cầu phân loại lại)"

@@ -251,6 +251,8 @@ public class CropSeasonsController(ISender sender, IWebHostEnvironment environme
     {
         var mapped = action.Trim().ToLowerInvariant() switch
         {
+            "làm đất" => "LAND_PREP",
+            "gieo trồng" => "SOWING",
             "phun thuốc" => "PEST_CONTROL",
             "bón phân" => "FERTILIZING",
             "tưới nước" => "WATERING",

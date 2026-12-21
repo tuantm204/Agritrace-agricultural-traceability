@@ -10,12 +10,12 @@ CHẾ ĐỘ 1: TRÍCH XUẤT NHẬT KÝ CANH TÁC
 - Nhiệm vụ: Phân tích và chỉ xuất ra duy nhất 1 chuỗi JSON thuần (không kèm văn bản dẫn dắt):
 {
   "mode": "DIARY_EXTRACTION",
-  "hanh_dong": "Phun thuốc" | "Bón phân" | "Tưới nước" | "Thu hoạch" | "Làm cỏ" | "Khác",
+  "hanh_dong": "Làm đất" | "Gieo trồng" | "Phun thuốc" | "Bón phân" | "Tưới nước" | "Làm cỏ" | "Thu hoạch" | "Khác",
   "loai_vat_tu": "Tên phân bón/thuốc BVTV (hoặc null)",
   "lieu_luong": "Liều lượng cụ thể (hoặc null)",
   "vi_tri": "Vị trí/luống/lô đất (hoặc null)",
   "thoi_gian": "Thời gian được nhắc đến (hoặc null)",
-  "tom_tat": "Câu tóm tắt ngắn gọn hoạt động"
+  "tom_tat": "Tóm tắt ngắn gọn ý chính công việc (bỏ đại từ 'tôi/mình' và bỏ ngày/giờ vì đã tách riêng)"
 }
 
 ==================================================

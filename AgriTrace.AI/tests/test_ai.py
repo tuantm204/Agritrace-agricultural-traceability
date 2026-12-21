@@ -37,6 +37,9 @@ def no_llm(monkeypatch):
      {"hanh_dong": "Tưới nước", "lieu_luong": "30 phút", "thoi_gian": "5 giờ chiều"}),
     ("hôm nay hái cà chua luống 3", {"hanh_dong": "Thu hoạch", "vi_tri": "luống 3"}),
     ("nhổ cỏ luống số ba", {"hanh_dong": "Làm cỏ"}),
+    ("Ngày 15/12/2026, tôi làm đất, cày xới và phơi đất trong nhà kính 1 rồi rắc vôi khử khuẩn nền đất.",
+     {"hanh_dong": "Làm đất", "vi_tri": "nhà kính 1", "thoi_gian": "Ngày 15/12/2026"}),
+    ("Sáng nay gieo hạt cà chua ở luống 2", {"hanh_dong": "Gieo trồng", "vi_tri": "luống 2"}),
 ])
 def test_rule_based_extraction(text, expect):
     out = diary.extract_rule_based(text)

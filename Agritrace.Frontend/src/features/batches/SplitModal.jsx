@@ -49,7 +49,7 @@ export default function SplitModal({ batch, open, onClose }) {
               {fields.map((f, i) => (
                 <Space key={f.key} align="baseline">
                   <Form.Item name={[f.name, 'quantity']} label={`Lô con ${i + 1}`} rules={[{ required: true, message: 'Nhập số lượng' }]}>
-                    <InputNumber min={0} style={{ width: 160 }} />
+                    <InputNumber min={0} parser={(v) => (v ? v.replace(/,/g, '.') : '')} style={{ width: 160 }} />
                   </Form.Item>
                   {fields.length > 1 && <Button type="link" danger onClick={() => remove(f.name)}>Xóa</Button>}
                 </Space>

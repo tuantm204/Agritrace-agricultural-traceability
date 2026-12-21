@@ -113,25 +113,29 @@ export default function OrganizationsPage() {
     {
       title: 'Tên tổ chức',
       dataIndex: 'name',
-      width: 220,
+      width: 230,
       render: (name, row) => (
-        <Button type="link" style={{ padding: 0, height: 'auto', fontWeight: 600 }} onClick={() => setDetail(row)}>
+        <Typography.Link
+          style={{ fontWeight: 600, display: 'inline-block', whiteSpace: 'normal', wordBreak: 'break-word' }}
+          onClick={() => setDetail(row)}
+        >
           {name}
-        </Button>
+        </Typography.Link>
       ),
     },
     {
       title: 'Loại tổ chức',
       dataIndex: 'type',
-      width: 150,
+      width: 175,
       render: (t) => {
         const meta = TYPE_META[t]
-        return <Tag color={meta?.color ?? 'default'}>{meta?.label ?? t}</Tag>
+        return <Tag color={meta?.color ?? 'default'} style={{ marginInlineEnd: 0 }}>{meta?.label ?? t}</Tag>
       },
     },
     {
       title: 'Địa chỉ',
       dataIndex: 'address',
+      width: 240,
       ellipsis: { showTitle: false },
       render: (addr) => (addr ? <Tooltip title={addr}>{addr}</Tooltip> : '—'),
     },
@@ -256,7 +260,7 @@ export default function OrganizationsPage() {
           loading={query.isFetching}
           columns={columns}
           dataSource={query.data?.items ?? []}
-          scroll={{ x: 960 }}
+          scroll={{ x: 1260 }}
           locale={{ emptyText: 'Chưa có tổ chức nào' }}
           pagination={{
             current: filters.page,

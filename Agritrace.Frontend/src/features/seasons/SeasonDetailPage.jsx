@@ -135,7 +135,13 @@ function StatusModal({ season, logs = [], target, loading, error, onCancel, onSu
             label="Sản lượng thực tế (kg)"
             extra={season?.expectedYieldKg != null ? `Sản lượng dự kiến ban đầu: ${Number(season.expectedYieldKg).toLocaleString('vi-VN')} kg.` : undefined}
           >
-            <InputNumber style={{ width: '100%' }} min={0} max={1000000000} placeholder="Nhập sản lượng thu hoạch thực tế" />
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              max={1000000000}
+              parser={(v) => (v ? v.replace(/,/g, '.') : '')}
+              placeholder="Nhập sản lượng thu hoạch thực tế"
+            />
           </Form.Item>
         </Form>
       )}
@@ -534,7 +540,12 @@ function LogModal({ open, logs = [], loading, error, onCancel, onSubmit }) {
               <Input placeholder="VD: Phân hữu cơ NPK" />
             </Form.Item>
             <Form.Item name="materialQuantity" label="Số lượng">
-              <InputNumber style={{ width: '100%' }} min={0} placeholder="VD: 20" />
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
+                parser={(v) => (v ? v.replace(/,/g, '.') : '')}
+                placeholder="VD: 20"
+              />
             </Form.Item>
             <Form.Item name="materialUnit" label="Đơn vị">
               <Input placeholder="kg, lít, gói..." />

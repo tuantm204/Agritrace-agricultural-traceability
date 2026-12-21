@@ -196,6 +196,7 @@ export default function MergeModal({ batches, open, onClose }) {
                           <InputNumber
                             min={0}
                             max={rowBatch?.quantity}
+                            parser={(v) => (v ? v.replace(/,/g, '.') : '')}
                             addonAfter={rowBatch?.productUnit || undefined}
                             style={{ width: '100%' }}
                           />

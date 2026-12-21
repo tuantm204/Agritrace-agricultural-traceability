@@ -114,10 +114,23 @@ export default function SeasonFormModal({ open, season, loading, error, onCancel
             label="Diện tích (ha)"
             rules={[{ required: true, message: 'Vui lòng nhập diện tích' }]}
           >
-            <InputNumber style={{ width: '100%' }} min={0.0001} max={100000} step={0.1} placeholder="VD: 2.5" />
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0.0001}
+              max={100000}
+              step={0.1}
+              parser={(v) => (v ? v.replace(/,/g, '.') : '')}
+              placeholder="VD: 2.5"
+            />
           </Form.Item>
           <Form.Item name="expectedYieldKg" label="Sản lượng dự kiến (kg)">
-            <InputNumber style={{ width: '100%' }} min={0.001} max={1000000000} placeholder="VD: 1500" />
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0.001}
+              max={1000000000}
+              parser={(v) => (v ? v.replace(/,/g, '.') : '')}
+              placeholder="VD: 1500"
+            />
           </Form.Item>
           <Form.Item
             name="startDate"

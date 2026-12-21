@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert, App as AntApp, Badge, Button, Card, Checkbox, Col, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Row, Select, Space,
   Statistic, Table, Tabs, Tag, Tooltip, Typography,
@@ -154,11 +154,34 @@ export default function BatchesPage() {
     queryFn: () => seasonsApi.list({ status: 'HARVESTED', page: 1, pageSize: 100 }),
     enabled: open,
   })
-  const harvestedSeasons = (seasonsQuery.data?.items ?? []).filter((s) => s.actualYieldKg != null)
-  const seasonOptions = harvestedSeasons.map((s) => ({
-    value: s.seasonId,
-    label: `${s.seasonCode} – ${s.productName ?? s.productId} (thu hoạch ${fmtNum(s.actualYieldKg)} kg)`,
-  }))
+  const harvestedSeasons = (seasonsQuery.data?.items ?? []).filter((s) => s.actualYieldKg != null && Number(s.actualYieldKg) > 0)
+  const seasonAllocationQueries = useQueries({
+    queries: harvestedSeasons.map((s) => ({
+      queryKey: ['seasons', s.seasonId, 'allocation'],
+      queryFn: () => seasonsApi.allocation(s.seasonId),
+      enabled: open,
+    })),
+  })
+  const allocationBySeasonId = new Map(
+    harvestedSeasons.map((s, idx) => [s.seasonId, seasonAllocationQueries[idx]?.data]),
+  )
+  const allocationsLoading = seasonAllocationQueries.some((q) => q.isLoading)
+  const availableSeasons = harvestedSeasons.filter((s) => {
+    const alloc = allocationBySeasonId.get(s.seasonId)
+    if (!alloc?.yieldLimited) return true
+    return Number(alloc.remainingKg ?? 0) > 0
+  })
+  const seasonOptions = availableSeasons.map((s) => {
+    const alloc = allocationBySeasonId.get(s.seasonId)
+    const remainText =
+      alloc?.yieldLimited && alloc.remainingKg != null
+        ? `còn lại ${fmtNum(alloc.remainingKg)} / ${fmtNum(s.actualYieldKg)} kg`
+        : `thu hoạch ${fmtNum(s.actualYieldKg)} kg`
+    return {
+      value: s.seasonId,
+      label: `${s.seasonCode} – ${s.productName ?? s.productId} (${remainText})`,
+    }
+  })
   const selectedSeasonId = Form.useWatch('seasonId', form)
   const selectedSeason = harvestedSeasons.find((s) => s.seasonId === selectedSeasonId)
 
@@ -668,8 +691,8 @@ export default function BatchesPage() {
               optionFilterProp="label"
               placeholder="Chọn mùa vụ đã thu hoạch"
               options={seasonOptions}
-              loading={seasonsQuery.isLoading}
-              notFoundContent="Chưa có mùa vụ nào đã thu hoạch và ghi sản lượng"
+              loading={seasonsQuery.isLoading || allocationsLoading}
+              notFoundContent="Không còn mùa vụ nào còn sản lượng khả dụng để tạo lô"
             />
           </Form.Item>
           {summaryItems && <Descriptions size="small" column={1} bordered items={summaryItems} style={{ marginBottom: 16 }} />}
@@ -707,7 +730,14 @@ export default function BatchesPage() {
               },
             ]}
           >
-            <InputNumber style={{ width: '100%' }} min={0} precision={2} disabled={exhausted} placeholder="VD: 500" />
+            <InputNumber
+              style={{ width: '100%' }}
+              min={0}
+              precision={2}
+              parser={(v) => (v ? v.replace(/,/g, '.') : '')}
+              disabled={exhausted}
+              placeholder="VD: 500"
+            />
           </Form.Item>
           <Row gutter={16}>
             <Col xs={24} md={12}>

@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------- luật nhận diện hành động
 ACTION_PATTERNS: list[tuple[str, str]] = [
+    ("Làm đất", r"\b(làm đất|cày xới|cày|xới đất|phơi đất|lên luống|bừa|cuốc đất|làm luống|dọn đất)\b"),
+    ("Gieo trồng", r"\b(gieo hạt|gieo trồng|gieo|xuống giống|ươm cây|trồng cây|trồng mới)\b"),
     ("Phun thuốc", r"\b(phun|xịt|rải thuốc|tiêm thuốc)\b"),
     ("Bón phân", r"\b(bón|rải phân|vãi phân|tưới phân|bổ sung phân)\b"),
     ("Tưới nước", r"\b(tưới)\b"),
@@ -129,7 +131,25 @@ def _extract_time(text: str) -> Optional[str]:
     return " ".join(text[s:e].strip() for s, e in found[:2])
 
 
-def _summary(d: dict) -> str:
+def _strip_time_and_subject(text: str) -> str:
+    s = text.strip()
+    for rx in TIME_RES:
+        s = rx.sub(" ", s)
+    s = re.sub(r"\bvào\s*(?=[,.;!?]|$)", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"^[\s,.;:–-]+", "", s)
+    s = re.sub(r"^(?:tôi|mình|chúng tôi|chúng mình|em|anh|chị|bác|ông|bà)\b[\s,]*", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"\s+([,.;!?])", r"\1", s)
+    s = re.sub(r"\s{2,}", " ", s).strip(" ,;:-")
+    return s
+
+
+def _summary(d: dict, source_text: Optional[str] = None) -> str:
+    if source_text and d["hanh_dong"] in ("Làm đất", "Gieo trồng", "Khác"):
+        cleaned = _strip_time_and_subject(source_text)
+        if cleaned:
+            if not cleaned.endswith((".", "!", "?")):
+                cleaned += "."
+            return cleaned[0].upper() + cleaned[1:]
     action = d["hanh_dong"] if d["hanh_dong"] != "Khác" else "Hoạt động"
     mat = d.get("loai_vat_tu")
     # tránh lặp "Phun thuốc thuốc sâu", "Bón phân phân NPK"
@@ -141,8 +161,6 @@ def _summary(d: dict) -> str:
         parts.append(f"({d['lieu_luong']})")
     if d.get("vi_tri"):
         parts.append(f"tại {d['vi_tri']}")
-    if d.get("thoi_gian"):
-        parts.append(f"vào {d['thoi_gian'].lower()}")
     s = " ".join(parts)
     return s[0].upper() + s[1:] + "."
 
@@ -161,7 +179,7 @@ def extract_rule_based(text: str) -> dict:
         "vi_tri": _extract_location(t),
         "thoi_gian": _extract_time(t),
     }
-    d["tom_tat"] = _summary(d)
+    d["tom_tat"] = _summary(d, t)
     return d
 
 
@@ -173,8 +191,12 @@ def _coerce_action(value: Optional[str]) -> str:
     for a in HANH_DONG:
         if strip_accents(a).lower() in v:
             return a
-    aliases = {"xit": "Phun thuốc", "phun": "Phun thuốc", "bon": "Bón phân", "tuoi": "Tưới nước",
-               "hai": "Thu hoạch", "co": "Làm cỏ"}
+    aliases = {
+        "lam dat": "Làm đất", "cay": "Làm đất", "xoi dat": "Làm đất", "len luong": "Làm đất",
+        "gieo": "Gieo trồng", "xuong giong": "Gieo trồng", "trong": "Gieo trồng",
+        "xit": "Phun thuốc", "phun": "Phun thuốc", "bon": "Bón phân", "tuoi": "Tưới nước",
+        "hai": "Thu hoạch", "co": "Làm cỏ",
+    }
     for k, a in aliases.items():
         if re.search(rf"\b{k}\b", v):
             return a
